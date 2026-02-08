@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Click 2 Hack Ai - AI Website Builder</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <style>
+        /* CRITICAL FIX: Mobile view height to prevent input bar from being hidden by keyboard */
+        body {
+            min-height: 100dvh; /* Dynamic viewport height */
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* Prevents weird scrolling on the body */
+        }
+        /* Custom scrollbar for a cleaner look */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        /* For the main content area to take up remaining space */
+        .main-content {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .chat-area {
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+        /* Ensure footer doesn't get crushed */
+        .chat-footer {
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body class="bg-gray-800 text-white font-sans">
+
+    <div id="app" class="flex h-full w-full">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 p-4 flex flex-col flex-shrink-0">
+            <button id="newProjectBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors duration-200">
+                <i class="fas fa-plus mr-2"></i> New Project
+            </button>
+            <div id="projectList" class="mt-6 flex-grow overflow-y-auto">
+                <!-- Project items will be injected here by JavaScript -->
+            </div>
+            <button id="settingsBtn" class="mt-4 text-gray-400 hover:text-white transition-colors duration-200">
+                <i class="fas fa-cog fa-lg"></i> Settings
+            </button>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 flex flex-col bg-gray-800">
+            <!-- Header -->
+            <header class="flex items-center justify-between p-2 bg-gray-900 border-b border-gray-700 flex-shrink-0">
+                <div class="flex items-center space-x-2">
+                    <div class="flex space-x-1.5">
+                        <div class="w-3 h-3 bg-red-500 rounded-full"></div>
+                        <div class="w-3 h-3 bg-yellow-500 rounded-full"></div>
+                        <div class="w-3 h-3 bg-green-500 rounded-full"></div>
+                    </div>
+                    <span class="text-sm font-semibold text-gray-300">Click 2 Hack Ai</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <button id="previewToggle" class="bg-gray-700 hover:bg-gray-600 text-sm py-1 px-3 rounded-md">Preview</button>
+                    <button id="codeToggle" class="bg-blue-600 text-white text-sm py-1 px-3 rounded-md">Code</button>
+                </div>
+                <button id="downloadBtn" class="text-gray-400 hover:text-white transition-colors duration-200">
+                    <i class="fas fa-download"></i> Download
+                </button>
+            </header>
+
+            <!-- Chat/Preview Area -->
+            <div class="main-content">
+                <div id="chatArea" class="chat-area p-4 space-y-4">
+                    <!-- Chat messages will be injected here -->
+                </div>
+                <iframe id="previewArea" class="w-full h-full bg-white hidden" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+
+            <!-- Footer/Input Area -->
+            <footer class="chat-footer p-4 bg-gray-900 border-t border-gray-700">
+                <div class="relative">
+                    <textarea id="userInput" class="w-full bg-gray-700 rounded-lg p-3 pr-28 pl-12 text-white placeholder-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Describe the website you want to build..." rows="1"></textarea>
+                    <button id="attachFileBtn" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white">
+                        <i class="fas fa-paperclip fa-lg"></i>
+                    </button>
+                    <input type="file" id="fileInput" class="hidden" accept="image/*, .txt, .html, .css, .js, .md">
+                    <button id="sendBtn" class="absolute right-3 top-1/2 -translate-y-1/2 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+                <div id="filePreview" class="mt-2 text-sm text-gray-400"></div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-gray-800 rounded-lg shadow-xl p-6 w-full max-w-md">
+            <h2 class="text-xl font-bold mb-4">Settings</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="apiUrl" class="block text-sm font-medium text-gray-300">API URL</label>
+                    <input type="text" id="apiUrl" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="apiKey" class="block text-sm font-medium text-gray-300">API Key</label>
+                    <input type="password" id="apiKey" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+                <div>
+                    <label for="modelId" class="block text-sm font-medium text-gray-300">Model ID</label>
+                    <input type="text" id="modelId" class="mt-1 block w-full bg-gray-700 border border-gray-600 rounded-md shadow-sm py-2 px-3 text-white focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end space-x-3">
+                <button id="closeSettingsBtn" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg">Close</button>
+                <button id="saveSettingsBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg">Save</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // --- DOM Elements ---
+    const app = {
+        projectList: document.getElementById('projectList'),
+        newProjectBtn: document.getElementById('newProjectBtn'),
+        settingsBtn: document.getElementById('settingsBtn'),
+        settingsModal: document.getElementById('settingsModal'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+        apiUrlInput: document.getElementById('apiUrl'),
+        apiKeyInput: document.getElementById('apiKey'),
+        modelIdInput: document.getElementById('modelId'),
+        previewToggle: document.getElementById('previewToggle'),
+        codeToggle: document.getElementById('codeToggle'),
+        downloadBtn: document.getElementById('downloadBtn'),
+        chatArea: document.getElementById('chatArea'),
+        previewArea: document.getElementById('previewArea'),
+        userInput: document.getElementById('userInput'),
+        sendBtn: document.getElementById('sendBtn'),
+        attachFileBtn: document.getElementById('attachFileBtn'),
+        fileInput: document.getElementById('fileInput'),
+        filePreview: document.getElementById('filePreview'),
+    };
+
+    // --- State Management ---
+    let state = {
+        projects: {},
+        activeProjectId: null,
+        settings: {
+            apiUrl: 'https://openrouter.ai/api/v1/chat/completions', // CRITICAL FIX: Force OpenRouter
+            apiKey: '',
+            modelId: 'deepseek/deepseek-r1:free'
+        },
+        attachedFile: null
+    };
+
+    // --- System Prompt ---
+    const SYSTEM_PROMPT = `You are an expert web developer AI. Your task is to generate a complete, single-file HTML code based on the user's request.
+
+RULES:
+1.  Output ONLY the raw HTML code. Do not include any explanations, comments, or markdown like \`\`\`html.
+2.  The code must be a complete HTML document, starting with <!DOCTYPE html> and ending with </html>.
+3.  Use Tailwind CSS for styling by including the CDN link: <script src="https://cdn.tailwindcss.com"></script>.
+4.  If the user provides an image, describe it in the HTML or use it as a placeholder.
+5.  If the user provides text content (like from a .txt file), incorporate that content into the generated website.
+6.  Generate a visually appealing, modern, and fully functional website.`;
+
+    // --- Core Functions ---
+
+    function saveState() {
+        localStorage.setItem('aiWebsiteBuilderState', JSON.stringify(state));
+    }
+
+    function loadState() {
+        const savedState = localStorage.getItem('aiWebsiteBuilderState');
+        if (savedState) {
+            state = JSON.parse(savedState);
+            // Ensure default settings are present if they were missing in saved state
+            state.settings = {
+                apiUrl: state.settings.apiUrl || 'https://openrouter.ai/api/v1/chat/completions',
+                apiKey: state.settings.apiKey || '',
+                modelId: state.settings.modelId || 'deepseek/deepseek-r1:free'
+            };
+        } else {
+            // First time load, create a default project
+            createNewProject();
+        }
+    }
+
+    function renderProjectList() {
+        app.projectList.innerHTML = '';
+        Object.keys(state.projects).forEach(id => {
+            const project = state.projects[id];
+            const button = document.createElement('button');
+            button.className = `w-full text-left p-2 rounded-md truncate ${id === state.activeProjectId ? 'bg-blue-600 text-white' : 'hover:bg-gray-700'}`;
+            button.textContent = project.name;
+            button.dataset.id = id;
+            button.addEventListener('click', () => {
+                state.activeProjectId = id;
+                render();
+            });
+            app.projectList.appendChild(button);
+        });
+    }
+
+    function renderChat() {
+        app.chatArea.innerHTML = '';
+        if (!state.activeProjectId || !state.projects[state.activeProjectId]) return;
+
+        const messages = state.projects[state.activeProjectId].messages;
+        messages.forEach(msg => {
+            if (msg.role === 'system') return;
+            
+            let contentHTML = '';
+            if (Array.isArray(msg.content)) {
+                msg.content.forEach(part => {
+                    if (part.type === 'text') {
+                        contentHTML += `<p>${part.text.replace(/\n/g, '<br>')}</p>`;
+                    } else if (part.type === 'image_url') {
+                        contentHTML += `<img src="${part.image_url.url}" class="max-w-xs rounded-lg mt-2">`;
+                    }
+                });
+            } else {
+                contentHTML = msg.content.replace(/\n/g, '<br>');
+            }
+
+            const messageEl = document.createElement('div');
+            messageEl.className = `p-3 rounded-lg max-w-4xl ${msg.role === 'user' ? 'bg-gray-700 self-end' : 'bg-gray-600 self-start'}`;
+            messageEl.innerHTML = contentHTML;
+            app.chatArea.appendChild(messageEl);
+        });
+        app.chatArea.scrollTop = app.chatArea.scrollHeight;
+    }
+    
+    function renderPreview() {
+        if (!state.activeProjectId || !state.projects[state.activeProjectId]) return;
+        const lastAssistantMessage = [...state.projects[state.activeProjectId].messages]
+            .reverse()
+            .find(m => m.role === 'assistant');
+        
+        const htmlContent = lastAssistantMessage ? lastAssistantMessage.content : '<html><body class="bg-gray-100 flex items-center justify-center h-screen"><h1 class="text-2xl text-gray-500">No code generated yet.</h1></body></html>';
+        app.previewArea.srcdoc = htmlContent;
+    }
+
+    function render() {
+        saveState();
+        renderProjectList();
+        renderChat();
+        renderPreview();
+    }
+
+    function createNewProject() {
+        const newId = `proj_${Date.now()}`;
+        state.projects[newId] = {
+            id: newId,
+            name: `Project ${Object.keys(state.projects).length + 1}`,
+            messages: [{ role: 'system', content: SYSTEM_PROMPT }],
+        };
+        state.activeProjectId = newId;
+        render();
+    }
+
+    function addMessage(role, content) {
+        if (!state.activeProjectId) createNewProject();
+        state.projects[state.activeProjectId].messages.push({ role, content });
+        render();
+    }
+
+    async function handleSend() {
+        const userInput = app.userInput.value.trim();
+        if (!userInput && !state.attachedFile) return;
+        if (!state.settings.apiKey) {
+            alert('Please set your API Key in Settings.');
+            return;
+        }
+
+        let userContent = [];
+        if (userInput) {
+            userContent.push({ type: 'text', text: userInput });
+        }
+        if (state.attachedFile) {
+            userContent.push({ type: 'image_url', image_url: { url: state.attachedFile.data } });
+        }
+        
+        addMessage('user', userContent);
+        app.userInput.value = '';
+        app.filePreview.innerHTML = '';
+        state.attachedFile = null;
+        app.userInput.style.height = 'auto';
+
+        // Add loading indicator
+        const loadingEl = document.createElement('div');
+        loadingEl.className = 'p-3 rounded-lg bg-gray-600 self-start animate-pulse';
+        loadingEl.textContent = 'AI is thinking...';
+        app.chatArea.appendChild(loadingEl);
+        app.chatArea.scrollTop = app.chatArea.scrollHeight;
+
+        try {
+            const response = await fetch(state.settings.apiUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${state.settings.apiKey}`
+                },
+                body: JSON.stringify({
+                    model: state.settings.modelId,
+                    messages: state.projects[state.activeProjectId].messages
+                })
+            });
+
+            // CRITICAL FIX: Anti-crash JSON logic
+            const responseText = await response.text();
+            if (!response.ok) {
+                throw new Error(`API Error: ${responseText}`);
+            }
+            const data = JSON.parse(responseText);
+
+            const aiResponse = data.choices[0].message.content;
+            addMessage('assistant', aiResponse);
+
+        } catch (error) {
+            console.error('API Call failed:', error);
+            alert(error.message);
+            // Remove last user message on failure to allow retry
+            state.projects[state.activeProjectId].messages.pop();
+        } finally {
+            // Remove loading indicator
+            app.chatArea.removeChild(loadingEl);
+            render();
+        }
+    }
+    
+    function handleFileUpload(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const fileData = e.target.result;
+            state.attachedFile = { name: file.name, data: fileData, type: file.type };
+            app.filePreview.innerHTML = `<i class="fas fa-file-alt mr-2"></i> ${file.name}`;
+        };
+
+        if (file.type.startsWith('image/')) {
+            reader.readAsDataURL(file);
+        } else {
+            // For text files, we'll prepend content to the prompt
+            reader.onload = (e) => {
+                const fileContent = e.target.result;
+                const currentInput = app.userInput.value;
+                app.userInput.value = `Using the content from the file "${file.name}":\n\n${fileContent}\n\n${currentInput}`;
+                app.filePreview.innerHTML = `<i class="fas fa-file-alt mr-2"></i> Added content from ${file.name} to prompt.`;
+                autoResizeTextarea();
+            };
+            reader.readAsText(file);
+        }
+    }
+
+    function autoResizeTextarea() {
+        app.userInput.style.height = 'auto';
+        app.userInput.style.height = (app.userInput.scrollHeight) + 'px';
+    }
+
+    // --- Event Listeners ---
+
+    app.newProjectBtn.addEventListener('click', createNewProject);
+
+    app.settingsBtn.addEventListener('click', () => {
+        app.apiUrlInput.value = state.settings.apiUrl;
+        app.apiKeyInput.value = state.settings.apiKey;
+        app.modelIdInput.value = state.settings.modelId;
+        app.settingsModal.classList.remove('hidden');
+    });
+
+    app.closeSettingsBtn.addEventListener('click', () => app.settingsModal.classList.add('hidden'));
+    
+    app.settingsModal.addEventListener('click', (e) => {
+        if (e.target === app.settingsModal) {
+            app.settingsModal.classList.add('hidden');
+        }
+    });
+
+    app.saveSettingsBtn.addEventListener('click', () => {
+        state.settings.apiUrl = app.apiUrlInput.value;
+        state.settings.apiKey = app.apiKeyInput.value;
+        state.settings.modelId = app.modelIdInput.value;
+        saveState();
+        app.settingsModal.classList.add('hidden');
+        alert('Settings saved!');
+    });
+
+    app.sendBtn.addEventListener('click', handleSend);
+    app.userInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSend();
+        }
+    });
+    
+    app.userInput.addEventListener('input', autoResizeTextarea);
+
+    app.attachFileBtn.addEventListener('click', () => app.fileInput.click());
+    app.fileInput.addEventListener('change', handleFileUpload);
+
+    app.previewToggle.addEventListener('click', () => {
+        app.chatArea.classList.add('hidden');
+        app.previewArea.classList.remove('hidden');
+        app.previewToggle.classList.add('bg-blue-600', 'text-white');
+        app.codeToggle.classList.remove('bg-blue-600', 'text-white');
+        app.codeToggle.classList.add('bg-gray-700');
+    });
+
+    app.codeToggle.addEventListener('click', () => {
+        app.chatArea.classList.remove('hidden');
+        app.previewArea.classList.add('hidden');
+        app.codeToggle.classList.add('bg-blue-600', 'text-white');
+        app.previewToggle.classList.remove('bg-blue-600', 'text-white');
+        app.previewToggle.classList.add('bg-gray-700');
+    });
+
+    app.downloadBtn.addEventListener('click', () => {
+        if (!state.activeProjectId) return;
+        const lastAssistantMessage = [...state.projects[state.activeProjectId].messages]
+            .reverse()
+            .find(m => m.role === 'assistant');
+        
+        if (lastAssistantMessage) {
+            const blob = new Blob([lastAssistantMessage.content], { type: 'text/html' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        } else {
+            alert('No code to download yet.');
+        }
+    });
+
+    // --- Initial Load ---
+    loadState();
+    render();
+    autoResizeTextarea();
+});
+</script>
+
+</body>
+</html>
